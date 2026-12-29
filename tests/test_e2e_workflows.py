@@ -49,6 +49,10 @@ def _layout():
 def test_baseline_worker_writes_rtm_workbook(monkeypatch, tmp_path):
     monkeypatch.setattr(worker.snapshot, "build_snapshot", _snapshot)
     monkeypatch.setattr(worker.report_layout, "build_report_layout", lambda path: _layout())
+    monkeypatch.setattr(
+        worker.measure_usage, "collect_measure_references",
+        lambda path: {"format": "pbir", "references": [
+            {"measure": "Total", "usage": "Visual field", "page_id": None, "visual_id": None}]})
     output_path = tmp_path / "baseline.xlsx"
     completed = []
     failures = []
@@ -61,7 +65,10 @@ def test_baseline_worker_writes_rtm_workbook(monkeypatch, tmp_path):
     assert not failures
     assert completed and completed[0]["output_path"] == str(output_path)
     workbook = load_workbook(output_path)
-    assert workbook.sheetnames == ["RTM", "Requirement Copy", "Visual Impact by Requirement"]
+    assert workbook.sheetnames == [
+        "RTM", "Object Dependencies", "Measure Usage", "Requirement Copy",
+        "Visual Impact by Requirement",
+    ]
     rows = list(workbook["RTM"].iter_rows(min_row=2, values_only=True))
     assert len(rows) == 1
     assert rows[0][2:5] == ("card1", "Overview", "Total")
@@ -71,6 +78,10 @@ def test_baseline_worker_writes_rtm_workbook(monkeypatch, tmp_path):
 def test_baseline_worker_maps_requirements(monkeypatch, tmp_path):
     monkeypatch.setattr(worker.snapshot, "build_snapshot", _snapshot)
     monkeypatch.setattr(worker.report_layout, "build_report_layout", lambda path: _layout())
+    monkeypatch.setattr(
+        worker.measure_usage, "collect_measure_references",
+        lambda path: {"format": "pbir", "references": [
+            {"measure": "Total", "usage": "Visual field", "page_id": None, "visual_id": None}]})
     requirements_path = tmp_path / "requirements.xlsx"
     requirements = Workbook()
     sheet = requirements.active

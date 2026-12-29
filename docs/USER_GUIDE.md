@@ -78,10 +78,24 @@ Without a requirements workbook, the tool creates generated requirement numbers 
 ### Output sheets
 
 - **RTM**: one planning row per real report visual.
+- **Object Dependencies**: every table, measure, column, and relationship with what depends on it.
+- **Measure Usage**: every measure with one status, the ones to review first. See below.
 - **Requirement Copy**: the supplied requirements copied into the output.
 - **Visual Impact by Requirement**: mapped requirements and their affected visuals.
 
 `Production` means the current requirement for a visual. Older rows for the same visual may be marked `Obsolete`. Review warnings when one requirement maps to nothing or when a visual is assigned to multiple requirements.
+
+### Finding unused measures
+
+Open the **Measure Usage** sheet and filter the Status column:
+
+- **Not used**: nothing in this file refers to the measure.
+- **Only feeds unused measures**: other measures call it, but none of them are used.
+- **Only in a bookmark**: only saved bookmarks refer to it. Check by hand.
+- **Used indirectly**: something else that is used needs it, such as another measure, a calculated column, a field parameter, or a security rule.
+- **Used directly**: a visual, tooltip, filter, colour, title, or button in the report uses it.
+
+The tool reads one file only. Before deleting a measure, check any other reports or Excel files connected to the same model.
 
 ## About
 

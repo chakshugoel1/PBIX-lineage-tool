@@ -188,6 +188,12 @@ for every table, measure, column (including calculated columns), and
 relationship, including objects with no visual impact. The object sheet shows
 definitions, calculated status, direct DAX references, downstream dependent
 objects, directly bound visuals, dependency-linked visuals, and affected pages.
+The `Measure Usage` sheet gives every measure one status: `Not used`,
+`Only feeds unused measures`, `Only in a bookmark`, `Used indirectly`, or
+`Used directly`. It counts visual fields, tooltips, sorting, filters, colours,
+titles, button text and links, calculated columns and tables, field parameters,
+and row-level security. `Not used` means not used in this file: other reports
+or Excel files connected to the same model cannot be seen.
 The `Requirement Copy` and `Visual Impact by Requirement` sheets support
 requirement traceability. Requirement numbers are populated from mapped
 requirements where available; otherwise the report generates a visual-based

@@ -7,7 +7,7 @@ from openpyxl import Workbook
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
-from model_change_impact import excel_report, impact, visual_descriptions
+from model_change_impact import excel_report, impact, measure_usage, visual_descriptions
 from services import fileutils
 
 
@@ -123,7 +123,7 @@ def analyze_selected_objects(snapshot, report_layout, selections):
 
 
 def build_report(snapshot, report_layout, selections_or_output_path, output_path=None,
-                 requirements_path=None, history_db_path=None):
+                 requirements_path=None, history_db_path=None, measure_references=None):
     """Write the complete one-PBIX baseline-estimation workbook.
 
     Existing callers may pass ``(selections, output_path)``. Passing only an
@@ -135,7 +135,9 @@ def build_report(snapshot, report_layout, selections_or_output_path, output_path
     history, unmapped-change, and pre-development ``Requirement Impact``
     sheets are added. When ``history_db_path`` is given, every run is recorded
     in the local change-history store (attributed to requirements when a
-    mapping exists)."""
+    mapping exists). When ``measure_references`` is given (from
+    ``measure_usage.collect_measure_references``), a ``Measure Usage`` sheet
+    says for every measure whether the report uses it."""
     if output_path is None:
         selections = list_selectable_objects(snapshot)
         output_path = selections_or_output_path
@@ -200,6 +202,11 @@ def build_report(snapshot, report_layout, selections_or_output_path, output_path
     _write_rtm_sheet(sheet, rtm_rows)
     _write_object_dependencies_sheet(
         workbook.create_sheet("Object Dependencies"), object_dependency_rows)
+    usage_rows = None
+    if measure_references is not None:
+        usage_rows = measure_usage.analyze_measure_usage(
+            snapshot, measure_references, report_layout)
+        _write_rows(workbook.create_sheet("Measure Usage"), measure_usage.HEADERS, usage_rows)
     _write_rows(workbook.create_sheet("Requirement Copy"), REQUIREMENT_HEADERS,
                 _build_requirement_rows(
                     requirements, baseline_rows, generated_date, generated_time,
@@ -255,6 +262,7 @@ def build_report(snapshot, report_layout, selections_or_output_path, output_path
             if row.get("Visual ID") and row.get("KPI Classification") in ("certain", "heuristic")
         }),
         "rows": impact_rows,
+        "measure_usage": measure_usage.count_by_status(usage_rows) if usage_rows is not None else None,
     }
 
 

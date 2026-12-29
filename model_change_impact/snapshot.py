@@ -134,6 +134,56 @@ def _table_enrichment(model):
     return out
 
 
+def _query_model_db(model, sql):
+    return model._metadata.source._db.query(sql)
+
+
+# Every place other than measures and calculated columns where a model can hold
+# DAX: (label, reader, name column, DAX columns, owning-measure column).
+_OTHER_DAX_SOURCES = (
+    ("Calculated table", lambda m: m.dax_tables, "TableName", ("Expression",), None),
+    ("Row-level security on", lambda m: m.rls, "TableName", ("FilterExpression",), None),
+    ("Calculation group item", lambda m: m.tmschema_calculation_items, "Name", ("Expression",), None),
+    ("DAX function", lambda m: m.tmschema_functions, "Name", ("Expression",), None),
+    ("KPI on measure", lambda m: m.tmschema_kpis, "MeasureName",
+     ("TargetExpression", "StatusExpression", "TrendExpression"), "MeasureName"),
+    ("Dynamic format", lambda m: _query_model_db(
+        m, "SELECT f.Expression AS FormatExpression, m.Name AS OwnerMeasure "
+           "FROM FormatStringDefinition f LEFT JOIN Measure m ON f.ObjectID = m.ID;"),
+     "OwnerMeasure", ("FormatExpression",), "OwnerMeasure"),
+    ("Detail rows", lambda m: _query_model_db(
+        m, "SELECT d.Expression AS DetailExpression, m.Name AS OwnerMeasure "
+           "FROM DetailRowsDefinition d LEFT JOIN Measure m ON d.ObjectID = m.ID;"),
+     "OwnerMeasure", ("DetailExpression",), "OwnerMeasure"),
+)
+
+
+def _build_other_dax(model):
+    """Collect DAX held outside measures and calculated columns.
+
+    Returns `(entries, unread)`. `unread` names the sources that could not be
+    read, so a consumer can say so instead of treating them as empty. A
+    metadata table that this PBIX simply doesn't have counts as empty."""
+    entries, unread = [], []
+    for label, read, name_col, dax_cols, owner_col in _OTHER_DAX_SOURCES:
+        try:
+            df = read(model)
+        except Exception as exc:
+            if "no such table" not in str(exc).lower():
+                unread.append(label)
+            continue
+        for _, row in df.iterrows():
+            for dax_col in dax_cols:
+                expression = _val(row, dax_col)
+                if expression:
+                    entries.append({
+                        "source": f"{label} {_val(row, name_col, '')}".strip(),
+                        "owner_measure": _val(row, owner_col) if owner_col else None,
+                        "expression": str(expression),
+                    })
+    return entries, unread
+
+
 def build_snapshot(pbix_path):
     """Read `pbix_path` and return a JSON-serializable snapshot dict. Closes
     the underlying pbixray model when done (these files can be large)."""
@@ -171,6 +221,7 @@ def _build_snapshot_from_model(model, pbix_path):
     measures = _build_measures(model, measure_extra)
     calculated_columns = _extract_calculated_columns(tables)
     relationships = _build_relationships(model)
+    other_dax, other_dax_unread = _build_other_dax(model)
 
     return {
         "source_file": os.path.basename(pbix_path),
@@ -179,6 +230,8 @@ def _build_snapshot_from_model(model, pbix_path):
         "measures": measures,
         "calculated_columns": calculated_columns,
         "relationships": relationships,
+        "other_dax": other_dax,
+        "other_dax_unread": other_dax_unread,
     }
 
 
