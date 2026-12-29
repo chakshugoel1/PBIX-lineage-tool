@@ -17,7 +17,7 @@ from reporting import lineage_report as blr
 from reporting import dataflow_table_report as dtlr
 from services import dataflow_export, fileutils
 from gui import updater
-from model_change_impact import snapshot, report_layout, diff, impact, excel_report, baseline_estimation, history_store
+from model_change_impact import snapshot, report_layout, diff, impact, excel_report, baseline_estimation, history_store, measure_usage
 
 logger = logging.getLogger(__name__)
 
@@ -308,6 +308,8 @@ class BaselineEstimationWorker(QThread):
             model_snapshot = snapshot.build_snapshot(self.pbix_path)
             self.progress.emit("Reading all report pages, visuals, and field bindings...")
             layout = report_layout.build_report_layout(self.pbix_path)
+            self.progress.emit("Finding every place the report uses a measure...")
+            measure_references = measure_usage.collect_measure_references(self.pbix_path)
             requirements_path = self.requirements_path or None
             if requirements_path:
                 self.progress.emit("Loading requirements and mapping them to model objects...")
@@ -320,6 +322,7 @@ class BaselineEstimationWorker(QThread):
                 self.output_path,
                 requirements_path=requirements_path,
                 history_db_path=history_db_path,
+                measure_references=measure_references,
             )
         except PermissionError as e:
             self.failed.emit(

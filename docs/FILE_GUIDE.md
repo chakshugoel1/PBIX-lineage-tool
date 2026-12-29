@@ -73,6 +73,7 @@ This lists the purpose of each application file and groups data-heavy/generated 
 | `model_change_impact/impact.py` | Follows DAX dependents and visual bindings to assess downstream impact. |
 | `model_change_impact/excel_report.py` | Writes model-change summary and changed-object sheets. |
 | `model_change_impact/baseline_estimation.py` | Produces one-PBIX RTM, requirement copy, and requirement-to-visual output. |
+| `model_change_impact/measure_usage.py` | Finds every use of each measure and labels the unused ones. |
 | `model_change_impact/requirements.py` | Reads and validates optional requirements workbooks. |
 | `model_change_impact/requirement_mapping.py` | Maps requirements to visuals and dependencies. |
 | `model_change_impact/requirement_report.py` | Requirement-oriented report helpers. |
@@ -95,6 +96,7 @@ This lists the purpose of each application file and groups data-heavy/generated 
 | `tests/test_guid_resolution.py` | Offline/online GUID resolution and caching. |
 | `tests/test_m_comment_stripping.py` | M query comment handling. |
 | `tests/test_main_report_layout.py` | Main lineage workbook layout. |
+| `tests/test_measure_usage.py` | Measure usage detection and statuses. |
 | `tests/test_model_change_impact_diff.py` | Model diff rules. |
 | `tests/test_model_change_impact_excel_report.py` | Model impact workbook output. |
 | `tests/test_model_change_impact_history_store.py` | Impact history persistence. |
